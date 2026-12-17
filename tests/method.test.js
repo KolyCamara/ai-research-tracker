@@ -4,6 +4,7 @@ import { ALL_TERMS, TABLE2, TABLE3, TABLE4 } from "../lib/data.js";
 import { ratio, classify, audit, fullQuery } from "../lib/method.js";
 import { buildUrl, queries, unionByYear, clean, abstractText, labQueries, BOUNDED_CORE_TERMS, START_YEAR, CURRENT_YEAR, YEARS } from "../lib/openalex.js";
 import { createRateLimiter } from "../lib/api-rate-limit.js";
+import { localizedCountryName, messages, translate } from "../lib/i18n.js";
 
 test("table sizes match the paper: 28 + 84 + 92 = 204", () => {
   assert.deepEqual([TABLE2.length, TABLE3.length, TABLE4.length], [28, 84, 92]);
@@ -36,6 +37,13 @@ test("API rate limiter resets after its window", () => {
   assert.equal(limit("client", 1).allowed, true);
   assert.deepEqual(limit("client", 2), { allowed: false, retryAfter: 1 });
   assert.equal(limit("client", 1000).allowed, true);
+});
+test("English and French interfaces have matching translations", () => {
+  assert.deepEqual(Object.keys(messages.en).sort(), Object.keys(messages.fr).sort());
+  assert.equal(translate("en", "dashboard.total", { start: 2015, end: 2026 }), "Articles, 2015–2026");
+  assert.equal(translate("fr", "language.switch"), "English");
+  assert.equal(localizedCountryName("https://openalex.org/countries/US", "United States", "fr"), "États-Unis");
+  assert.equal(localizedCountryName("https://openalex.org/institutions/I1", "Example Institute", "fr"), "Example Institute");
 });
 test("longest request stays under the 8,190-byte URL limit", () => {
   process.env.OPENALEX_API_KEY = "x".repeat(40);

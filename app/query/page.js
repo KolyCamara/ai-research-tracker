@@ -1,8 +1,10 @@
 "use client";
 import { useState } from "react";
 import { EXPORTS } from "../../lib/export.js";
+import { useLocale } from "../../components/LocaleProvider.js";
 
 export default function Query() {
+  const { t } = useLocale();
   const [db, setDb] = useState("Web of Science");
   const [copied, setCopied] = useState(false);
   const [copyError, setCopyError] = useState("");
@@ -14,19 +16,19 @@ export default function Query() {
       setCopied(true);
     } catch {
       setCopied(false);
-      setCopyError("La copie automatique est indisponible. Sélectionnez et copiez la requête manuellement.");
+      setCopyError(t("query.copyError"));
     }
   }
   return (
     <>
-      <h1>Générateur de requêtes</h1>
-      <p className="muted">Choisissez une base pour afficher la stratégie. La ligne principale Web of Science est reprise du tableau 5; les autres sont des adaptations explicites des jokers et doivent être vérifiées avant une recherche formelle. Pour Scopus, adaptez la clause ASJC 1702 à votre syntaxe.</p>
+      <h1>{t("query.title")}</h1>
+      <p className="muted">{t("query.description")}</p>
       <div className="row">
         {Object.keys(EXPORTS).map((k) => <button key={k} className={k === db ? "primary" : ""} onClick={() => { setDb(k); setCopied(false); setCopyError(""); }}>{k}</button>)}
-        <button onClick={copy}>{copied ? "Copié" : "Copier"}</button>
+        <button onClick={copy}>{copied ? t("query.copied") : t("query.copy")}</button>
       </div>
       {copyError && <p className="error" role="status">{copyError}</p>}
-      <p><textarea readOnly value={text} aria-label={`Requête ${db}`} /></p>
+      <p><textarea readOnly value={text} aria-label={t("query.label", { database: db })} /></p>
     </>
   );
 }

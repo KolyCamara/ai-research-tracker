@@ -7,7 +7,7 @@ export async function GET(req) {
   const limited = enforceApiRateLimit(req);
   if (limited) return limited;
   const term = clean(new URL(req.url).searchParams.get("term"));
-  if (term.length < 2) return Response.json({ error: "Saisissez un terme d'au moins deux caractères." }, { status: 400 });
+  if (term.length < 2) return Response.json({ error: "Enter a term of at least two characters.", code: "INVALID_INPUT" }, { status: 400 });
   const q = labQueries(term);
   try {
     const [b, ab] = await Promise.all([call(q.b), call(q.ab)]);

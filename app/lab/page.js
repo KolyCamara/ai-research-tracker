@@ -1,10 +1,11 @@
 "use client";
 import { useState } from "react";
 import { fmt } from "../../components/Charts.js";
-
-const LABELS = { include: "À inclure directement (≥ 70 %)", exclude: "À exclure (≤ 30 %)", review: "Vérification manuelle (30–70 %)" };
+import { useLocale } from "../../components/LocaleProvider.js";
+import { apiErrorMessage } from "../../lib/i18n.js";
 
 export default function Lab() {
+  const { locale, t } = useLocale();
   const [term, setTerm] = useState("large language model");
   const [hit, setHit] = useState(null);
   const [records, setRecords] = useState([]);
@@ -17,10 +18,13 @@ export default function Lab() {
     try {
       const response = await fetch(url);
       const d = await response.json();
-      if (!response.ok && !d.error) throw new Error(`Erreur HTTP ${response.status}`);
+      if (!response.ok) throw new Error(apiErrorMessage(t, d, response.status));
       if (d.error) throw new Error(d.error);
       return d;
-    } catch (e) { setError(e.message); return null; } finally { setBusy(false); }
+    } catch (e) {
+      setError(e instanceof TypeError ? t("common.networkError") : e.message || t("api.upstreamError"));
+      return null;
+    } finally { setBusy(false); }
   }
   async function compute(e) {
     e.preventDefault(); setHit(null); setRecords([]); setMarks({});
@@ -34,36 +38,37 @@ export default function Lab() {
   const judged = Object.values(marks);
   const relevant = judged.filter(Boolean).length;
   const done = records.length > 0 && judged.length === records.length;
+  const percentSuffix = locale === "fr" ? " %" : "%";
 
   return (
     <>
-      <h1>Laboratoire du Hit Ratio</h1>
-      <p className="muted">Évaluez un mot-clé candidat. Hit Ratio = |A∩B| / |B| : A est le noyau OpenAlex limité à cinq expressions, B correspond aux articles trouvés par votre terme. Ce calcul est une approximation, pas une reproduction exacte de l’étude.</p>
+      <h1>{t("lab.title")}</h1>
+      <p className="muted">{t("lab.description")}</p>
       <form className="row" onSubmit={compute}>
-        <input value={term} onChange={(e) => setTerm(e.target.value)} aria-label="Mot-clé candidat" />
-        <button className="primary" disabled={busy}>{busy ? "Calcul en cours…" : "Calculer le Hit Ratio"}</button>
+        <input value={term} onChange={(e) => setTerm(e.target.value)} aria-label={t("lab.termLabel")} />
+        <button className="primary" disabled={busy}>{busy ? t("lab.computing") : t("lab.compute")}</button>
       </form>
-      {error && <p className="error">{error}</p>}
+      {error && <p className="error" role="alert">{error}</p>}
       {hit && (
         <section className="card">
-          <div className="big">{hit.ratio.toFixed(1)}%</div>
-          <p><strong className={hit.verdict}>{LABELS[hit.verdict]}</strong></p>
-          <p className="muted">B = {fmt(hit.b)} articles pour « {hit.term} »; {fmt(hit.ab)} sont également trouvés par le noyau limité.</p>
-          {hit.verdict === "review" && !records.length && <button onClick={sample} disabled={busy}>Tirer 25 notices pour examen</button>}
+          <div className="big">{new Intl.NumberFormat(locale === "fr" ? "fr-FR" : "en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(hit.ratio)}{percentSuffix}</div>
+          <p><strong className={hit.verdict}>{t(`lab.verdict.${hit.verdict}`)}</strong></p>
+          <p className="muted">{t("lab.denominator", { b: fmt(hit.b, locale), term: hit.term, ab: fmt(hit.ab, locale) })}</p>
+          {hit.verdict === "review" && !records.length && <button onClick={sample} disabled={busy}>{t("lab.sample")}</button>}
         </section>
       )}
       {records.length > 0 && (
         <>
-          <p><strong>{judged.length}/{records.length}</strong> évaluées, {relevant} pertinentes.
-            {done && <> Résultat indicatif : <strong className={relevant > records.length / 2 ? "include" : "exclude"}>
-              {relevant > records.length / 2 ? "Bruit faible : inclure" : "Bruit élevé : exclure"}</strong></>}</p>
+          <p><strong>{t("lab.judged", { judged: judged.length, total: records.length, relevant })}</strong>
+            {done && <> {t("lab.result")} <strong className={relevant > records.length / 2 ? "include" : "exclude"}>
+              {t(relevant > records.length / 2 ? "lab.lowNoise" : "lab.highNoise")}</strong></>}</p>
           {records.map((r) => (
             <article className="card" key={r.id}>
               <a href={r.url} target="_blank" rel="noreferrer">{r.title}</a> <span className="muted">({r.year})</span>
-              <p>{r.abstract || "Aucun résumé disponible."}</p>
+              <p>{r.abstract || t("lab.noAbstract")}</p>
               <div className="row">
-                <button aria-pressed={marks[r.id] === true} className={marks[r.id] === true ? "primary" : ""} onClick={() => setMarks({ ...marks, [r.id]: true })}>Pertinent pour l’IA</button>
-                <button aria-pressed={marks[r.id] === false} className={marks[r.id] === false ? "primary" : ""} onClick={() => setMarks({ ...marks, [r.id]: false })}>Non pertinent</button>
+                <button aria-pressed={marks[r.id] === true} className={marks[r.id] === true ? "primary" : ""} onClick={() => setMarks({ ...marks, [r.id]: true })}>{t("lab.relevant")}</button>
+                <button aria-pressed={marks[r.id] === false} className={marks[r.id] === false ? "primary" : ""} onClick={() => setMarks({ ...marks, [r.id]: false })}>{t("lab.notRelevant")}</button>
               </div>
             </article>
           ))}

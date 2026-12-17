@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useLocale } from "./LocaleProvider.js";
 
 const STORAGE_KEY = "ai-research-tracker-theme";
 
 export default function ThemeToggle() {
+  const { t } = useLocale();
   const [theme, setTheme] = useState("light");
 
   useEffect(() => {
@@ -21,18 +23,16 @@ export default function ThemeToggle() {
     window.localStorage.setItem(STORAGE_KEY, next);
   }
 
-  const nextTheme = theme === "light" ? "dark" : "light";
-
   return (
     <button
       className="theme-toggle"
       type="button"
       onClick={toggleTheme}
-      aria-label={`Activer le mode ${nextTheme === "dark" ? "sombre" : "clair"}`}
-      title={`Activer le mode ${nextTheme === "dark" ? "sombre" : "clair"}`}
+      aria-label={t(theme === "light" ? "theme.toDark" : "theme.toLight")}
+      title={t(theme === "light" ? "theme.toDark" : "theme.toLight")}
     >
       <span aria-hidden="true">{theme === "light" ? "☾" : "☀"}</span>
-      <span>{theme === "light" ? "Mode sombre" : "Mode clair"}</span>
+      <span>{t(theme === "light" ? "theme.dark" : "theme.light")}</span>
     </button>
   );
 }

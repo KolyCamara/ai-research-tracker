@@ -7,7 +7,7 @@ export async function GET(req) {
   if (limited) return limited;
   const p = new URL(req.url).searchParams;
   const term = clean(p.get("term"));
-  if (term.length < 2) return Response.json({ error: "Saisissez un terme d'au moins deux caractères." }, { status: 400 });
+  if (term.length < 2) return Response.json({ error: "Enter a term of at least two characters.", code: "INVALID_INPUT" }, { status: 400 });
   const seed = Math.abs(parseInt(p.get("seed"), 10) || 42) % 100000;
   try {
     const r = await call(labQueries(term).sample(seed));

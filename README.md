@@ -12,6 +12,7 @@ Application de démonstration qui explore des données bibliométriques en direc
 - **Générateur de requêtes** : adaptations pour Web of Science, Scopus et OpenAlex; vérifiez toute requête avant une recherche formelle.
 - **Méthode et limites** : définitions des métriques, différences par rapport à l’étude et limites des données.
 - **Thèmes clair et sombre** : préférence conservée dans le navigateur.
+- **Interface bilingue** : anglais par défaut, français disponible depuis l’en-tête; la langue choisie est mémorisée dans le navigateur.
 
 ## Exécution locale
 
